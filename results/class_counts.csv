@@ -1,0 +1,7 @@
+class_name,training_files,distinct_training_images,test_files
+early_leaf_spot,1322,1322,409
+early_rust,1064,1064,409
+healthy_leaf,1454,1453,409
+late_leaf_spot,1491,1491,405
+nutrition_deficiency,1247,1247,410
+rust,1315,1315,409

@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groundnut leaf classification and Dual-Neighbourhood LIME</title>
+<style>
+:root{--pine:#0e352d;--ink:#162e29;--muted:#435f56;--paper:#fcfcf8;--rule:#cddbd2;--accent:#07634d;--lemon:#ddf1ae;scroll-padding-top:84px}
+*{box-sizing:border-box}body{margin:0;font:17px/1.65 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:#873809}h1,h2,h3{line-height:1.14;text-wrap:balance;letter-spacing:-.025em}h1,h2{font-family:Georgia,serif;font-weight:400}
+h1{font-size:clamp(2.1rem,5.5vw,4.1rem);margin:.36em 0;max-width:21ch}
+h2{font-size:clamp(1.7rem,3vw,2.45rem);border-top:1px solid var(--rule);padding-top:1.2em;margin:1.8em 0 .6em}
+h3{font-size:1.35rem;margin:1.7em 0 .75em}main,header>div,nav>div,footer{max-width:1110px;margin:auto;padding:0 clamp(18px,4vw,50px)}
+header{background:var(--pine);color:white;padding:50px 0 34px}header p{color:#d1e3db;max-width:68ch;margin:1em 0 1.3em}
+.eyebrow{font-weight:650;letter-spacing:.17em;text-transform:uppercase;color:var(--lemon);font-size:12px}
+nav{background:white;border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:1}
+nav>div{display:flex;gap:24px;overflow:auto;white-space:nowrap;padding-block:14px;font-size:.92rem;font-weight:600}
+nav a{text-decoration:none}.index{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.case{display:flex;flex-direction:column;text-decoration:none;color:white;line-height:1.22;gap:5px;font-size:.92rem}
+.case img{aspect-ratio:1;object-fit:cover;width:100%;border-radius:5px;margin-bottom:6px}.case small{color:var(--lemon);font-size:.9rem}.case:hover,.jump a:hover{color:#f8da96;text-decoration:underline}
+.jump{display:flex;flex-wrap:wrap;gap:.45em 1.3em;font-size:.97rem;margin-top:22px}.jump a{color:var(--lemon)}
+main{padding-top:16px}main p,main li{max-width:85ch}li+li{margin-top:.55em}li::marker{color:var(--accent);font-weight:600}
+main img{display:block;width:auto;max-width:100%;height:auto;margin:24px auto}main a>img{max-height:830px}td img{margin:0 auto}
+.grid{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;margin:22px 0}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.42;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:.7em .85em;min-width:85px}td{border-top:1px solid var(--rule)}th{background:#e2eee5;color:var(--pine)}tr:nth-child(2n){background:#f1f5ee}
+blockquote,details{background:#eff4ed;border-left:4px solid #458266;padding:15px 20px;margin:1.25em 0}summary{cursor:pointer;color:var(--accent);font-weight:600}
+pre{padding:16px;background:var(--pine);color:#fafbf5;overflow:auto;border-radius:6px}code{font-size:.9em;overflow-wrap:anywhere}footer{margin-top:40px;padding-bottom:60px}
+@media(max-width:740px){.index{grid-template-columns:repeat(3,1fr);row-gap:18px}body{font-size:16px}header{padding-top:28px}}
+@media(max-width:430px){.index{grid-template-columns:repeat(2,1fr)}}
+@media print{nav{display:none}header{background:white}header *{color:black!important}.grid{overflow:visible}table{font-size:10px}img,tr{break-inside:avoid}}
+</style></head><body>
+<header id="top"><div><div class="eyebrow">Groundnut leaf study &nbsp; / &nbsp; Offline edition</div>
+<h1>From three CNNs to Dual-Neighbourhood LIME</h1>
+<p>Follow the study below, or choose a photograph to open its original case in the interactive report. Each number is the classifier’s score for that photo.</p>
+<div class="index"><a class="case" href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-0"><img src="six_leaf/reference/dr_0_4986.jpg" alt="Early leaf spot"><span>Early leaf spot</span><small>99.60% ↗</small></a><a class="case" href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-1"><img src="six_leaf/reference/dr_0_4683.jpg" alt="Early rust"><span>Early rust</span><small>80.11% ↗</small></a><a class="case" href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-2"><img src="six_leaf/reference/dr_0_4012.jpg" alt="Healthy leaf"><span>Healthy leaf</span><small>99.86% ↗</small></a><a class="case" href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-3"><img src="six_leaf/reference/dr_0_4152.jpg" alt="Late leaf spot"><span>Late leaf spot</span><small>99.71% ↗</small></a><a class="case" href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-4"><img src="six_leaf/reference/dr_0_1626.jpg" alt="Nutrition deficiency"><span>Nutrition deficiency</span><small>99.83% ↗</small></a><a class="case" href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-5"><img src="six_leaf/reference/dr_0_9174.jpg" alt="Rust"><span>Rust</span><small>91.26% ↗</small></a></div><div class="jump"><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#overview">Original report ↗</a><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#cnn">CNN layers ↗</a><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#stack">CatBoost trees ↗</a><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#mask">Try a mask ↗</a><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#test">Check LIME ↗</a></div></div></header>
+<nav><div><a href="#top">Photos ↑</a><a href="#cnns">Three CNNs</a><a href="#stack">CatBoost</a><a href="#classification">Accuracy</a><a href="#first-lime">First LIME</a><a href="#pilots">Trials</a><a href="#dual">L0 &amp; L4</a><a href="#explanation-results">Results</a><a href="#quick-start">Run</a><a href="#repository-guide">Files</a></div></nav><main>
+<p>We trained <strong>MobileNetV3, GoogLeNet and ConvNeXt</strong> to recognise six groundnut leaf conditions. We then combined their predictions with CatBoost and tested whether LIME could explain <strong>what changed the model’s mind</strong> when parts of a photo were covered.</p>
+<p>The combined classifier got <strong>2,341 of 2,451 test photos right (95.51%)</strong>. On a separate evaluation of 120 correctly classified photos, our L0 explanation reduced the average error in predicting small score changes from <strong>4.23 to 1.34 percentage points</strong>. L4 made the top five highlighted regions more repeatable. Both passed <strong>9 of 12</strong> requirements on each holdout.</p>
+<a id="cnns"></a>
+<h2 id="1-train-three-cnns-on-the-same-task">1. Train three CNNs on the same task</h2>
+<p>Each convolutional neural network (CNN) sees the same photo and gives six scores that add up to 100%. The models use different filters to recognise patterns. We trained <strong>five copies of each design</strong> on different splits of the training set, giving 15 trained networks.</p>
+<p>The dataset comes from Aishwarya Manvikar and Padmanabha Reddy, <a href="https://doi.org/10.17632/22p2vcbxfk.3"><em>Dataset of groundnut plant leaf images for classification and detection</em>, Mendeley Data, version 3</a>. The images were collected in the Koppal area of Karnataka, India. See <a href="CREDITS.md">source, licence and modifications</a>.</p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Class</th>
+<th style="text-align:right">Training files used</th>
+<th style="text-align:right">Test files</th>
+<th style="text-align:right">Stack correct</th>
+<th style="text-align:right">Recall</th>
+</tr>
+<tr>
+<td style="text-align:left">Early leaf spot</td>
+<td style="text-align:right">1,322</td>
+<td style="text-align:right">409</td>
+<td style="text-align:right">342</td>
+<td style="text-align:right">83.62%</td>
+</tr>
+<tr>
+<td style="text-align:left">Early rust</td>
+<td style="text-align:right">1,064</td>
+<td style="text-align:right">409</td>
+<td style="text-align:right">401</td>
+<td style="text-align:right">98.04%</td>
+</tr>
+<tr>
+<td style="text-align:left">Healthy leaf</td>
+<td style="text-align:right">1,454</td>
+<td style="text-align:right">409</td>
+<td style="text-align:right">409</td>
+<td style="text-align:right">100.00%</td>
+</tr>
+<tr>
+<td style="text-align:left">Late leaf spot</td>
+<td style="text-align:right">1,491</td>
+<td style="text-align:right">405</td>
+<td style="text-align:right">403</td>
+<td style="text-align:right">99.51%</td>
+</tr>
+<tr>
+<td style="text-align:left">Nutrition deficiency</td>
+<td style="text-align:right">1,247</td>
+<td style="text-align:right">410</td>
+<td style="text-align:right">410</td>
+<td style="text-align:right">100.00%</td>
+</tr>
+<tr>
+<td style="text-align:left">Rust</td>
+<td style="text-align:right">1,315</td>
+<td style="text-align:right">409</td>
+<td style="text-align:right">376</td>
+<td style="text-align:right">91.93%</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Total</strong></td>
+<td style="text-align:right"><strong>7,893</strong></td>
+<td style="text-align:right"><strong>2,451</strong></td>
+<td style="text-align:right"><strong>2,341</strong></td>
+<td style="text-align:right"><strong>95.51% overall accuracy</strong></td>
+</tr>
+</table></div>
+<p>The processed source has 7,910 training files. The working copy lacked one hidden early-rust file named <code>.jpg</code>. Removing 16 entries with conflicting labels left 7,893 training files representing 7,892 distinct decoded images. The duplicate training pair stayed in one fold. No exact pixel hash crossed the train/test split.</p>
+<p>Each fold trained for 15 epochs using AdamW, a learning rate of 0.0003, weight decay of 0.0001 and seed 42. MobileNetV3 and GoogLeNet used batches of 32. ConvNeXt used batches of 16 and mixed precision. At test time we averaged each family’s five probability vectors. The designs are project-specific variants. <a href="classifier.py">Model definitions</a> · <a href="train.py">Training code</a> · <a href="results/all_folds.csv">225 epoch records</a></p>
+<h3 id="the-six-examples-used-below">The six examples used below</h3>
+<p><a href="six_leaf/figures/six-photos.webp"><img loading="lazy" alt="The original six groundnut photographs in class order" src="six_leaf/figures/six-photos.webp"></a></p>
+<p>We took the first correctly classified example of each class from the earlier study list. These six help explain the calculations. Accuracy is measured on <strong>all 2,451 test photographs</strong>. <a href="CREDITS.md">Image source and credits</a></p>
+<p>Follow the first photo, <a href="six_leaf/reference/dr_0_4986.jpg">dr_0_4986.jpg</a>, labelled <strong>early leaf spot</strong>. Its centre pixel was RGB (144, 202, 152) at 256 × 256. After resizing to 224 × 224 the centre was (141, 199, 149). Dividing by 255 gave (0.5529, 0.7804, 0.5843). The CNNs received a 3 × 224 × 224 array.</p>
+<details>
+<summary>See the red, green and blue channels for all six photos</summary>
+<p><a href="six_leaf/figures/rgb.webp"><img loading="lazy" alt="Each input split into its red, green and blue values" src="six_leaf/figures/rgb.webp"></a></p>
+<p><a href="six_leaf/tables/pixels.csv">Pixel measurements for all six inputs</a></p>
+</details>
+<h3 id="11-mobilenetv3-large">1.1 MobileNetV3 Large</h3>
+<p><strong>2,238 correct · 91.31% accuracy · 6,202,678 parameters per fold</strong></p>
+<p>MobileNetV3 first looks for small patterns, then combines them over larger parts of the image. We added 3 × 3 and 5 × 5 filters, pooling and dense layers with 512 and 256 units before the six outputs.</p>
+<p><a href="six_leaf/figures/first-filter.webp"><img loading="lazy" alt="The first convolution of the early leaf spot photo in MobileNetV3" src="six_leaf/figures/first-filter.webp"></a></p>
+<p>For one position in the first filter, the red, green and blue contributions were <strong>−0.1108117 + 0.0772308 + 0.2879785 = 0.2543976</strong>. The bias was zero. This is one intermediate feature. After the remaining layers, the first fold gave early leaf spot a raw score of 7.051378. Converting the six scores to probabilities gave <strong>99.53%</strong> for that class. The five-fold mean was <strong>77.16%</strong>.</p>
+<details>
+<summary>MobileNetV3 activations and calculations</summary>
+<p><a href="six_leaf/figures/mobilenet.webp"><img loading="lazy" alt="First nine displayed blocks of MobileNetV3 for all six leaves" src="six_leaf/figures/mobilenet.webp"></a></p>
+<p><a href="six_leaf/tables/mobilenet_filter.csv">First filter</a> · <a href="six_leaf/tables/mobilenet_logits.csv">Final scores</a> · <a href="six_leaf/tables/networks/MobileNetV3_module_stats.txt">All module calls</a></p>
+</details>
+<h3 id="12-googlenet">1.2 GoogLeNet</h3>
+<p><strong>2,323 correct · 94.78% accuracy · 43,838 parameters per fold</strong></p>
+<p>Our compact GoogLeNet variant sends the same features down six paths. One examines individual locations, three use horizontal filters of widths 3, 5 and 7, one uses a square filter and one uses pooling followed by a filter. Joining 24 channels from each path produces 144 channels. The last layers reduce these to 80, 40 and finally six outputs.</p>
+<p>This was the strongest individual classifier. Its mean early leaf spot score on the first photo was <strong>99.10%</strong>. On the rust example it narrowly preferred late leaf spot (40.63%) to rust (40.12%).</p>
+<details>
+<summary>GoogLeNet activations and calculations</summary>
+<p><a href="six_leaf/figures/googlenet.webp"><img loading="lazy" alt="First nine displayed blocks of the GoogLeNet variant" src="six_leaf/figures/googlenet.webp"></a></p>
+<p><a href="six_leaf/tables/googlenet_filter.csv">First filter</a> · <a href="six_leaf/tables/googlenet_logits.csv">Final scores</a> · <a href="six_leaf/tables/networks/GoogLeNet_module_stats.txt">All module calls</a></p>
+</details>
+<h3 id="13-convnext-small">1.3 ConvNeXt Small</h3>
+<p><strong>2,066 correct · 84.29% accuracy · 51,788,118 parameters per fold</strong></p>
+<p>ConvNeXt processes features through four stages containing 3, 3, 27 and 3 blocks. Filters act on individual channels, the network mixes those channels, and shortcut connections carry earlier information forward. Its five folds gave early leaf spot <strong>65.51%</strong> and healthy leaf <strong>34.38%</strong> on our first photo. Of the three families it had the most parameters and the lowest test accuracy.</p>
+<details>
+<summary>ConvNeXt activations and calculations</summary>
+<p><a href="six_leaf/figures/convnext.webp"><img loading="lazy" alt="First nine displayed blocks of ConvNeXt Small" src="six_leaf/figures/convnext.webp"></a></p>
+<p><a href="six_leaf/tables/convnext_filter.csv">First filter</a> · <a href="six_leaf/tables/convnext_logits.csv">Final scores</a> · <a href="six_leaf/tables/networks/ConvNeXt_module_stats.txt">All module calls</a></p>
+</details>
+<a id="stack"></a>
+<h2 id="2-combine-the-three-predictions-with-catboost">2. Combine the three predictions with CatBoost</h2>
+<ol>
+<li>During training, each photo received predictions from the fold that had left that photo out. This gave CatBoost examples of how the CNNs behave on unseen inputs.</li>
+<li>For a test photo, each family supplies six probabilities averaged across five folds. Placing the three lists side by side gives <strong>18 inputs</strong>.</li>
+<li>CatBoost applies 400 decision trees of depth up to five, trained with learning rate 0.05. Every tree contributes to six running scores.</li>
+<li>Softmax converts the six totals to percentages. The highest percentage determines the class.</li>
+</ol>
+<p><a href="six_leaf/figures/features.png"><img loading="lazy" alt="The 18 input features for each of the six photos, grouped by CNN" src="six_leaf/figures/features.png"></a></p>
+<p><strong>One decision path.</strong> On the first photo, tree 1 produced four false answers, then a true answer because GoogLeNet’s early leaf spot probability (0.9909565) exceeded 0.2341798. This selected tree leaf 16 and added <strong>+0.223804</strong> to early leaf spot’s raw score. After 400 trees the score was <strong>6.6976649</strong>, giving <strong>99.6001%</strong> after softmax.</p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Photo and true class</th>
+<th style="text-align:right">MobileNetV3</th>
+<th style="text-align:right">GoogLeNet</th>
+<th style="text-align:right">ConvNeXt</th>
+<th style="text-align:right">CatBoost</th>
+<th style="text-align:left">CatBoost runner-up</th>
+</tr>
+<tr>
+<td style="text-align:left"><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-0">Early leaf spot</a></td>
+<td style="text-align:right">77.16%</td>
+<td style="text-align:right">99.10%</td>
+<td style="text-align:right">65.51%</td>
+<td style="text-align:right"><strong>99.60%</strong></td>
+<td style="text-align:left">Late leaf spot (0.20%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-1">Early rust</a></td>
+<td style="text-align:right">79.41%</td>
+<td style="text-align:right">99.94%</td>
+<td style="text-align:right">54.32%</td>
+<td style="text-align:right"><strong>80.11%</strong></td>
+<td style="text-align:left">Rust (19.31%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-2">Healthy leaf</a></td>
+<td style="text-align:right">99.88%</td>
+<td style="text-align:right">99.36%</td>
+<td style="text-align:right">71.11%</td>
+<td style="text-align:right"><strong>99.86%</strong></td>
+<td style="text-align:left">Nutrition deficiency (0.08%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-3">Late leaf spot</a></td>
+<td style="text-align:right">99.92%</td>
+<td style="text-align:right">74.68%</td>
+<td style="text-align:right">82.92%</td>
+<td style="text-align:right"><strong>99.71%</strong></td>
+<td style="text-align:left">Early leaf spot (0.24%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-4">Nutrition deficiency</a></td>
+<td style="text-align:right">99.99%</td>
+<td style="text-align:right">99.85%</td>
+<td style="text-align:right">99.95%</td>
+<td style="text-align:right"><strong>99.83%</strong></td>
+<td style="text-align:left">Early leaf spot (0.10%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-5">Rust</a></td>
+<td style="text-align:right">80.25%</td>
+<td style="text-align:right">40.12%</td>
+<td style="text-align:right">87.07%</td>
+<td style="text-align:right"><strong>91.26%</strong></td>
+<td style="text-align:left">Late leaf spot (6.02%)</td>
+</tr>
+</table></div>
+<p>Each percentage in the four model columns is the probability assigned to the <strong>true class</strong>. For the rust photo, CatBoost picked rust at 91.26% despite GoogLeNet’s narrow preference for late leaf spot. The stack learned how to combine the probabilities and can give a higher score than any individual CNN.</p>
+<details>
+<summary>Watch the class scores accumulate through 400 trees</summary>
+<p><a href="six_leaf/figures/trees.png"><img loading="lazy" alt="Cumulative raw scores for all 400 CatBoost trees on each example" src="six_leaf/figures/trees.png"></a></p>
+<p><a href="six_leaf/tables/fold_predictions.csv">All network folds</a> · <a href="six_leaf/tables/catboost_inputs.csv">18 features</a> · <a href="six_leaf/tables/tree_1_paths.csv">Tree 1 paths</a> · <a href="six_leaf/tables/tree_traces/">All tree decisions</a> · <a href="six_leaf/tables/catboost_softmax.csv">Softmax calculations</a></p>
+</details>
+<a id="classification"></a>
+<h2 id="3-evaluate-the-classifier-on-all-2451-test-photos">3. Evaluate the classifier on all 2,451 test photos</h2>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Model</th>
+<th style="text-align:right">Correct / 2,451</th>
+<th style="text-align:right">Accuracy ↑</th>
+<th style="text-align:right">Macro F1 ↑</th>
+<th style="text-align:right">Log loss ↓</th>
+</tr>
+<tr>
+<td style="text-align:left">MobileNetV3-Large variant</td>
+<td style="text-align:right">2,238</td>
+<td style="text-align:right">91.31%</td>
+<td style="text-align:right">0.9121</td>
+<td style="text-align:right">0.2706</td>
+</tr>
+<tr>
+<td style="text-align:left">GoogLeNet variant</td>
+<td style="text-align:right">2,323</td>
+<td style="text-align:right">94.78%</td>
+<td style="text-align:right">0.9473</td>
+<td style="text-align:right">0.1743</td>
+</tr>
+<tr>
+<td style="text-align:left">ConvNeXt Small variant</td>
+<td style="text-align:right">2,066</td>
+<td style="text-align:right">84.29%</td>
+<td style="text-align:right">0.8420</td>
+<td style="text-align:right">0.3884</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>CatBoost stack</strong></td>
+<td style="text-align:right"><strong>2,341</strong></td>
+<td style="text-align:right"><strong>95.51%</strong></td>
+<td style="text-align:right"><strong>0.9549</strong></td>
+<td style="text-align:right"><strong>0.1687</strong></td>
+</tr>
+</table></div>
+<p>The largest error was early leaf spot predicted as healthy, accounting for 67 of 110 mistakes. Another 32 rust photos were classified as late leaf spot.</p>
+<p><a href="figures/confusion_matrices.png"><img loading="lazy" alt="Confusion matrices for three CNN families and the stack, by true and predicted class." src="figures/confusion_matrices.png"></a></p>
+<p>Accuracy measures how often the top class was right. Macro F1 gives every class equal weight when combining precision and recall. Log loss also penalises confident errors. The gain over GoogLeNet was <strong>18 additional correct predictions</strong>, or <strong>0.73 percentage points</strong>.</p>
+<details>
+<summary>Training and validation curves across all folds</summary>
+<p><a href="figures/learning_curves.png"><img loading="lazy" alt="Training and validation histories by CNN family" src="figures/learning_curves.png"></a></p>
+<p><a href="results/all_folds.csv">All epochs and folds</a> · <a href="results/test_comparison.csv">Test metrics</a> · <a href="results/per_class_recall.csv">Per-class recall</a> · <a href="results/confusion.csv">Stack confusion matrix</a></p>
+</details>
+<a id="first-lime"></a>
+<h2 id="4-split-the-leaf-into-regions-with-slic">4. Split the leaf into regions with SLIC</h2>
+<p>For <a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#leaf-0">the first photo</a>, our question was simple. <strong>Which parts of this image explain the 99.60% early leaf spot score?</strong> We fixed early leaf spot as the target for every version of this photo, even if a masked version received a different winning label.</p>
+<p>SLIC groups nearby pixels with similar colours. We converted the image to CIELAB, placed starting centres, updated the groups over ten passes with compactness 10, then cleaned up disconnected pieces. The requested counts of 40 and 80 produced <strong>28 and 62 connected regions</strong> on this image. Region IDs start at zero and change with the segmentation.</p>
+<p><a href="six_leaf/figures/slic.webp"><img loading="lazy" alt="Ten SLIC passes and final numbered regions for early leaf spot at request 40" src="six_leaf/figures/slic.webp"></a></p>
+<details>
+<summary>Compare the colour channels, starting centres and finer segmentation</summary>
+<p><a href="six_leaf/figures/lab.webp"><img loading="lazy" alt="CIELAB lightness and colour components" src="six_leaf/figures/lab.webp"></a></p>
+<p><a href="six_leaf/figures/centres.webp"><img loading="lazy" alt="The two starting grids contain 36 and 81 centres" src="six_leaf/figures/centres.webp"></a></p>
+<p><a href="six_leaf/figures/slic80.webp"><img loading="lazy" alt="The finer SLIC request yielded 62 connected regions" src="six_leaf/figures/slic80.webp"></a></p>
+<p><a href="six_leaf/tables/slic.csv">All 12 segment counts and areas</a></p>
+</details>
+<h2 id="5-cover-parts-of-the-image-and-ask-the-classifier-again">5. Cover parts of the image and ask the classifier again</h2>
+<p>Each region gets a switch. A <strong>1</strong> keeps the original pixels and a <strong>0</strong> fills them with black in this experiment. We made 320 versions per photo and resolution using seed 42. Rows 0–255 trained the explanation, including the original image at row 0. Rows 256–319 tested it. Across six photos and two resolutions that gave <strong>3,840 evaluated inputs</strong>.</p>
+<p><a href="six_leaf/figures/mask.webp"><img loading="lazy" alt="The original image, numbered regions, visibility switches and actual black-masked input" src="six_leaf/figures/mask.webp"></a></p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Early leaf spot, request 40</th>
+<th style="text-align:right">Intact image · mask 0</th>
+<th style="text-align:right">First random example · mask 1</th>
+</tr>
+<tr>
+<td style="text-align:left">Visible regions</td>
+<td style="text-align:right">28 / 28</td>
+<td style="text-align:right">15 / 28</td>
+</tr>
+<tr>
+<td style="text-align:left">Visible pixel area</td>
+<td style="text-align:right">100.00%</td>
+<td style="text-align:right">54.16%</td>
+</tr>
+<tr>
+<td style="text-align:left">Actual early leaf spot score</td>
+<td style="text-align:right">99.600%</td>
+<td style="text-align:right">6.005%</td>
+</tr>
+<tr>
+<td style="text-align:left">Winning class</td>
+<td style="text-align:right">Early leaf spot</td>
+<td style="text-align:right">Healthy leaf (47.36%)</td>
+</tr>
+<tr>
+<td style="text-align:left">Weight in the regression</td>
+<td style="text-align:right">1.000000</td>
+<td style="text-align:right">0.562754</td>
+</tr>
+<tr>
+<td style="text-align:left">LIME estimate for early leaf spot</td>
+<td style="text-align:right">36.675%</td>
+<td style="text-align:right">9.164%</td>
+</tr>
+</table></div>
+<p>The classifier changed its prediction after 13 regions were hidden together. This one observation cannot tell us how much any single region contributed. That is why we fitted a model across many combinations.</p>
+<p><a href="six_leaf/Groundnut_Classification_and_LIME_Report.html#mask">Interactive mask explorer</a> · <a href="six_leaf/figures/switches.png">Visibility switches</a> · <a href="six_leaf/tables/cnn_inputs_by_mask.csv">Inputs to CatBoost</a> · <a href="six_leaf/tables/masks.csv">Every score, estimate and error</a></p>
+<h2 id="6-fit-the-original-lime-explanation-with-weighted-ridge-regression">6. Fit the original LIME explanation with weighted ridge regression</h2>
+<p>LIME builds a simpler model for one prediction. It assigns one number to each region and adds the numbers for visible regions to a starting value, called the intercept.</p>
+<ol>
+<li><strong>Give similar images more weight.</strong> With 15 out of 28 switches on, the distance is <code>1 − √(15/28) = 0.268075</code>. The weight is <code>exp(−0.5 × (0.268075 / 0.25)²) = 0.562754</code>.</li>
+<li><strong>Build the training table.</strong> Each row starts with 1 for the intercept, followed by 28 switches. Its target is the actual early leaf spot probability from CatBoost.</li>
+<li><strong>Solve all 29 unknowns together.</strong> Ridge regression minimises the weighted squared errors plus the sum of squared region coefficients. The penalty is 1 and the intercept is unpenalised.</li>
+<li><strong>Read the coefficients.</strong> On this photo the intercept was −0.26426. Region 9 contributed +0.04246 when visible, and region 10 contributed +0.07052. These equal <strong>+4.25 and +7.05 percentage points</strong> in this linear approximation.</li>
+<li><strong>Predict one mask.</strong> The 15 visible coefficients in mask 1 sum to about +0.35590. Adding −0.26426 gives <strong>0.09164</strong>, or <strong>9.164%</strong>. The classifier actually returned 6.005%, so LIME overshot by 3.159 points.</li>
+</ol>
+<p><a href="six_leaf/figures/effects.webp"><img loading="lazy" alt="Signed effects and the intact-image equation for the first leaf" src="six_leaf/figures/effects.webp"></a></p>
+<details>
+<summary>Inspect the equations and numerical solution</summary>
+<p>Write the training table as X, the class probabilities as y and the diagonal matrix of weights as W. With D equal to the identity except for a zero in the intercept position, solve <code>(XᵀWX + D)β = XᵀWy</code>. The first entries for this example are A₀₀ = 127.7398, A₀₁ = 60.5697 and A₁₁ = 61.5697. The extra 1 in A₁₁ comes from ridge regularisation. The right side starts with 8.3404 and 3.9910. Solving the whole system gives the intercept, then +0.011976948 for region 0 and the remaining 27 coefficients.</p>
+<p><a href="six_leaf/figures/ridge40.png"><img loading="lazy" alt="Weighted regression matrices and solutions at request 40" src="six_leaf/figures/ridge40.png"></a></p>
+<p><a href="six_leaf/figures/ridge80.png">Request 80 matrices</a> · <a href="six_leaf/tables/regression_systems.csv">Numerical checks</a> · <a href="six_leaf/tables/coefficients.csv">All 578 coefficients</a> · <a href="six_leaf/check_six.py">Replay code</a></p>
+</details>
+<h2 id="7-test-the-explanations-on-unseen-masks-and-individual-regions">7. Test the explanations on unseen masks and individual regions</h2>
+<p><a href="six_leaf/figures/comparison.webp"><img loading="lazy" alt="Six photos at both SLIC settings with boundaries and signed LIME maps" src="six_leaf/figures/comparison.webp"></a></p>
+<p>Each row below uses <strong>64 unseen masks per resolution</strong>. K is the number of connected regions. MAE is the average absolute difference in percentage points (pp). R² compares the fit with predicting the weighted average score on those test masks. A negative R² means the average was a better predictor under squared error. Both statistics use the mask weights.</p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Photo</th>
+<th style="text-align:right">K at 40 / 80</th>
+<th style="text-align:right">Test R² at 40 ↑</th>
+<th style="text-align:right">Test R² at 80 ↑</th>
+<th style="text-align:right">MAE at 40 ↓</th>
+<th style="text-align:right">MAE at 80 ↓</th>
+</tr>
+<tr>
+<td style="text-align:left">Early leaf spot</td>
+<td style="text-align:right">28 / 62</td>
+<td style="text-align:right">-0.5774</td>
+<td style="text-align:right">-3.1504</td>
+<td style="text-align:right">4.98</td>
+<td style="text-align:right">4.27</td>
+</tr>
+<tr>
+<td style="text-align:left">Early rust</td>
+<td style="text-align:right">32 / 69</td>
+<td style="text-align:right">0.1586</td>
+<td style="text-align:right">-0.7100</td>
+<td style="text-align:right">2.49</td>
+<td style="text-align:right">3.76</td>
+</tr>
+<tr>
+<td style="text-align:left">Healthy leaf</td>
+<td style="text-align:right">30 / 75</td>
+<td style="text-align:right">0.1717</td>
+<td style="text-align:right">-1.0269</td>
+<td style="text-align:right">8.89</td>
+<td style="text-align:right">4.67</td>
+</tr>
+<tr>
+<td style="text-align:left">Late leaf spot</td>
+<td style="text-align:right">28 / 60</td>
+<td style="text-align:right">0.7106</td>
+<td style="text-align:right">0.4636</td>
+<td style="text-align:right">9.54</td>
+<td style="text-align:right">9.95</td>
+</tr>
+<tr>
+<td style="text-align:left">Nutrition deficiency</td>
+<td style="text-align:right">34 / 68</td>
+<td style="text-align:right">0.3316</td>
+<td style="text-align:right">0.2885</td>
+<td style="text-align:right">9.35</td>
+<td style="text-align:right">10.41</td>
+</tr>
+<tr>
+<td style="text-align:left">Rust</td>
+<td style="text-align:right">26 / 66</td>
+<td style="text-align:right">0.3656</td>
+<td style="text-align:right">0.3018</td>
+<td style="text-align:right">9.15</td>
+<td style="text-align:right">8.12</td>
+</tr>
+</table></div>
+<p><strong>Four of 12 fits had negative test R².</strong> Request 40 gave higher R² on all six examples. MAE sometimes favoured 80 because the two segmentations produce different sets of test scores. On the early leaf spot photo, both explanations missed the intact score badly. They predicted <strong>36.68% and 40.08%</strong> against <strong>99.60%</strong>. For late leaf spot, the coarser fit had R² of 0.711 but predicted <strong>117.66%</strong> on the intact input. A linear model can exceed the probability range.</p>
+<details>
+<summary>See the predicted and measured scores for every mask</summary>
+<p><a href="six_leaf/figures/fidelity40.png"><img loading="lazy" alt="Actual and fitted probabilities at request 40, with held-out examples marked" src="six_leaf/figures/fidelity40.png"></a></p>
+<p><a href="six_leaf/figures/fidelity80.png"><img loading="lazy" alt="Actual and fitted probabilities at request 80" src="six_leaf/figures/fidelity80.png"></a></p>
+<p><a href="six_leaf/tables/lime_fits.csv">All fit and test results</a></p>
+</details>
+<h3 id="what-happened-when-we-covered-just-one-region">What happened when we covered just one region?</h3>
+<p>We separately hid the strongest positive and strongest negative region from each fit, making <strong>24 extra checks</strong>. The direction of the predicted change agreed with the measured direction <strong>16 times out of 24</strong>. This simple count includes very small changes.</p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Photo</th>
+<th style="text-align:right">Request</th>
+<th style="text-align:right">Hidden region</th>
+<th style="text-align:right">Predicted change</th>
+<th style="text-align:right">Measured change</th>
+</tr>
+<tr>
+<td style="text-align:left">Early leaf spot</td>
+<td style="text-align:right">40</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">−7.05 pp</td>
+<td style="text-align:right">−5.46 pp</td>
+</tr>
+<tr>
+<td style="text-align:left">Early rust</td>
+<td style="text-align:right">80</td>
+<td style="text-align:right">29</td>
+<td style="text-align:right">−2.82 pp</td>
+<td style="text-align:right"><strong>+2.59 pp</strong></td>
+</tr>
+<tr>
+<td style="text-align:left">Healthy leaf</td>
+<td style="text-align:right">40</td>
+<td style="text-align:right">17</td>
+<td style="text-align:right">−6.20 pp</td>
+<td style="text-align:right">−1.66 pp</td>
+</tr>
+<tr>
+<td style="text-align:left">Late leaf spot</td>
+<td style="text-align:right">40</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">−25.70 pp</td>
+<td style="text-align:right">−1.47 pp</td>
+</tr>
+<tr>
+<td style="text-align:left">Nutrition deficiency</td>
+<td style="text-align:right">80</td>
+<td style="text-align:right">22</td>
+<td style="text-align:right">−8.59 pp</td>
+<td style="text-align:right">−0.00066 pp</td>
+</tr>
+<tr>
+<td style="text-align:left">Rust</td>
+<td style="text-align:right">40</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">−11.31 pp</td>
+<td style="text-align:right">−21.79 pp</td>
+</tr>
+</table></div>
+<p><a href="six_leaf/figures/removal.webp"><img loading="lazy" alt="Measured changes after removing the most positive and negative regions" src="six_leaf/figures/removal.webp"></a></p>
+<p><a href="six_leaf/tables/region_removals.csv">All 24 removals</a> · <a href="six_leaf/Groundnut_Six_Image_Walkthrough.ipynb">Full six-photo notebook</a> · <a href="six_leaf/README.md#replay">One recorded CPU versus archive discrepancy</a></p>
+<p>These checks suggested a practical problem. A model trained mostly on heavily covered leaves may struggle to describe what happens when the rest of the leaf stays visible.</p>
+<a id="pilots"></a>
+<h2 id="8-check-whether-the-problem-persists-on-more-photos">8. Check whether the problem persists on more photos</h2>
+<p>The following studies used their own images, masking settings, fit budgets and metrics. Read each comparison within its own row or table. Earlier pixel overlap and later signed region overlap measure different things.</p>
+<h3 id="81-repeat-ordinary-lime-and-compare-explanation-maps">8.1 Repeat ordinary LIME and compare explanation maps</h3>
+<p>We expanded to <strong>114 photographs</strong> with 72 correct predictions and 42 mistakes. Two resolutions and three random seeds gave six initial fits per image. <strong>310 of 684</strong> had negative test R². All six fits were negative for 21 photographs. The top five regions covered 20.42% of the photo at request 40 and 8.44% at request 80. Comparing an equal 5,018 pixels changed overlap across seeds from 0.3602 to 0.3420.</p>
+<p>With two independent repeats we evaluated 1,368 test blocks and 87,552 held-out masks. Intersection over union (IoU) divides the area shared by two highlighted maps by their combined area.</p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Method</th>
+<th style="text-align:right">Repeat IoU ↑</th>
+<th style="text-align:right">Held-out MAE ↓</th>
+<th style="text-align:right">Intact error ↓</th>
+<th style="text-align:right">Negative R² blocks ↓</th>
+</tr>
+<tr>
+<td style="text-align:left">Original LIME</td>
+<td style="text-align:right">0.3462</td>
+<td style="text-align:right">7.07 pp</td>
+<td style="text-align:right">33.33 pp</td>
+<td style="text-align:right">604</td>
+</tr>
+<tr>
+<td style="text-align:left">Simple average</td>
+<td style="text-align:right">0.4418</td>
+<td style="text-align:right">6.92 pp</td>
+<td style="text-align:right"><strong>32.92 pp</strong></td>
+<td style="text-align:right">622</td>
+</tr>
+<tr>
+<td style="text-align:left">Weighted consensus</td>
+<td style="text-align:right"><strong>0.4671</strong></td>
+<td style="text-align:right"><strong>6.19 pp</strong></td>
+<td style="text-align:right">43.78 pp</td>
+<td style="text-align:right"><strong>346</strong></td>
+</tr>
+</table></div>
+<p>Weighted consensus combined several fits and made repeated maps more similar. Its estimate on the intact photo was worse. The review checks flagged 68 of the 114 explanations. Fourteen explanations for incorrect classifications still passed.</p>
+<p><a href="results/history/lime_framework/summary.csv">Class and outcome results</a> · <a href="results/history/lime_framework/warnings.csv">Review flags</a> · <a href="results/history/lime_expanded/coverage.csv">Area coverage</a> · <a href="results/history/lime_expanded/equal_area_summary.csv">Fixed-area results</a> · <a href="results/history/lime_expanded/equal_area_comparison.png">Equal-area plot</a></p>
+<h3 id="82-fit-closer-to-the-original-and-test-the-map-directly">8.2 Fit closer to the original and test the map directly</h3>
+<p>We compared 72 configurations and evaluated the selected approach on 60 additional photos with <strong>5,760</strong> separate near-original masks. These left 90–99% of the pixels visible. The candidate used extra near masks, log-odds and a correction for the visible area.</p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Configuration</th>
+<th style="text-align:right">Fit rows</th>
+<th style="text-align:right">Near MAE ↓</th>
+<th style="text-align:right">Ordinary MAE ↓</th>
+<th style="text-align:right">Intact error ↓</th>
+<th style="text-align:right">Repeat IoU ↑</th>
+</tr>
+<tr>
+<td style="text-align:left">Original LIME</td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">31.60 pp</td>
+<td style="text-align:right">7.18 pp</td>
+<td style="text-align:right">37.75 pp</td>
+<td style="text-align:right">0.3347</td>
+</tr>
+<tr>
+<td style="text-align:left">Clipped consensus</td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">36.78 pp</td>
+<td style="text-align:right">5.84 pp</td>
+<td style="text-align:right">43.80 pp</td>
+<td style="text-align:right"><strong>0.5044</strong></td>
+</tr>
+<tr>
+<td style="text-align:left">Near-mask consensus</td>
+<td style="text-align:right">288</td>
+<td style="text-align:right"><strong>7.03 pp</strong></td>
+<td style="text-align:right"><strong>5.36 pp</strong></td>
+<td style="text-align:right"><strong>3.64 pp</strong></td>
+<td style="text-align:right">0.4637</td>
+</tr>
+</table></div>
+<p>This met <strong>three of four</strong> planned tests. It missed the repeat-overlap requirement. The intact photo was used in fitting. <a href="results/history/lime_visibility/comparison.csv">All configurations</a> · <a href="results/history/lime_visibility/primary_tests.csv">Decision thresholds</a> · <a href="results/history/lime_visibility/figures/visibility.png">Visible-area plot</a></p>
+<p>Next we used all 174 photos to compare removing the most important regions with removing the same area at random. We also compared revealing those regions on a covered image. Relative to original LIME, weighted consensus improved deletion advantage by <strong>3.60 pp</strong> and insertion advantage by <strong>2.20 pp</strong>. Simple averaging improved them by <strong>3.67 and 2.21 pp</strong>. Weighting yielded no clear advantage over simple averaging.</p>
+<p><a href="results/history/lime_spatial/comparison.csv">Deletion and insertion</a> · <a href="results/history/lime_spatial/paired_intervals.csv">Paired intervals</a> · <a href="results/history/lime_spatial/figures/case_switches.png">Example of a changing prediction</a></p>
+<h3 id="83-try-alternative-sampling-stability-and-budget-choices">8.3 Try alternative sampling, stability and budget choices</h3>
+<p>The 30-photo pilots adapted ideas from earlier explainers. They are project-specific tests. Here Jaccard overlap compares which regions appear in the top five. A signed comparison also requires agreement on the direction of the effect.</p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Experiment</th>
+<th style="text-align:left">Main observation</th>
+<th style="text-align:left">Trade-off</th>
+</tr>
+<tr>
+<td style="text-align:left"><a href="results/history/glime_sampling.md">GLIME-inspired sampling</a></td>
+<td style="text-align:left">Fresh near-image MAE fell from 31.42 to <strong>9.84 pp</strong>.</td>
+<td style="text-align:left">Ordinary MAE rose from 7.10 to 13.45 pp.</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="results/history/slice_four_arm.md">SLICE-inspired filtering and blur</a></td>
+<td style="text-align:left">Sign filtering moved positive overlap from 0.482 to 0.477. Adaptive blur reached 0.706.</td>
+<td style="text-align:left">Blur changed how the classifier responded. The spatial checks remained weak.</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="results/history/s_lime_fixed.md">Fixed-budget sparse fits</a></td>
+<td style="text-align:left">Raising the budget from 256 to 2,048 moved signed overlap from 0.434 to <strong>0.711</strong>.</td>
+<td style="text-align:left">This needed eight times as many masks. Fresh near MAE rose from 38.41 to 39.98 pp.</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="results/history/melime_sampling.md">MeLIME-inspired sampling</a></td>
+<td style="text-align:left">Generated near-image MAE was 5.58 pp, but fresh black-mask MAE was 16.54 pp.</td>
+<td style="text-align:left">It missed all four planned criteria.</td>
+</tr>
+</table></div>
+<p>The near sampler reduced fresh near-image MAE by <strong>23.81 pp</strong> on <a href="results/history/holdout.md">30 additional correct predictions</a> and <strong>10.50 pp</strong> on <a href="results/history/misclassified.md">20 mistakes</a>. In both groups the larger ordinary budget improved signed overlap by 0.329. This motivated the next question. Could we retain information from broad masks and improve small-change predictions <strong>within 256 fitting inputs</strong>?</p>
+<a id="dual"></a>
+<h2 id="9-fit-two-explanations-for-the-same-prediction">9. Fit two explanations for the same prediction</h2>
+<p>The final experiment changed the masking colour, the sampling design and the training objective. It also used new evaluation groups. Only comparisons against the standard baseline <strong>within this final experiment</strong> establish the improvements reported below.</p>
+<p>The explanation study excluded earlier study photographs and their registered duplicate groups. This removed all 110 classifier mistakes from eligibility. Each study group had ten photographs per class. The 60 development photographs supported exploratory work. Holdouts A and B each contained 60 other photographs, with no registered group shared between them. Similarity screening cannot guarantee that every photo shows a different plant.</p>
+<p><a href="figures/fig1.png"><img loading="lazy" alt="Classifier, SLIC regions, two neighbourhoods and independent validation for a different early leaf spot image" src="figures/fig1.png"></a></p>
+<p>The worked example here is a <strong>different</strong> early leaf spot image, <a href="examples/leaf.jpg">dr_4_7409.jpg</a>, scored at <strong>61.71%</strong>. The region IDs refer to this image’s own segmentation. The earlier region 9 coefficient of +0.04246 was a probability-scale coefficient for <code>dr_0_4986.jpg</code>. The dual model fits changes in log-odds and reports effects back on the probability scale.</p>
+<h3 id="91-define-what-to-explain">9.1 Define what to explain</h3>
+<p>The class with the highest score on the intact image stays fixed even when masking changes the winner. SLIC requests 40 regions with compactness 10. The study images yielded 22–36 connected regions each. Hidden pixels take the rounded mean RGB colour of the intact photo.</p>
+<h3 id="92-compare-two-amounts-of-masking">9.2 Compare two amounts of masking</h3>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Fitting input</th>
+<th style="text-align:right">Standard LIME</th>
+<th style="text-align:right">L0 and L4</th>
+</tr>
+<tr>
+<td style="text-align:left">Intact image</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1 shared</td>
+</tr>
+<tr>
+<td style="text-align:left">Small masks covering 1–10% of pixels</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">63</td>
+</tr>
+<tr>
+<td style="text-align:left">Complementary broad masks</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">96 pairs = 192</td>
+</tr>
+<tr>
+<td style="text-align:left">Ordinary random masks</td>
+<td style="text-align:right">255</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Distinct inputs per repeat</strong></td>
+<td style="text-align:right"><strong>256</strong></td>
+<td style="text-align:right"><strong>256</strong></td>
+</tr>
+</table></div>
+<p>Every broad pair shows opposite sets of regions. Each region is hidden exactly 96 times across the broad masks. Small masks favour underrepresented regions and preserve area bands. The two approaches have the same fitting query count. Their CPU time and memory needs may differ.</p>
+<p><a href="figures/fig2.png"><img loading="lazy" alt="A single leaf with small masks and complementary broad masks, plus the actual distribution of hidden area." src="figures/fig2.png"></a></p>
+<h3 id="93-learn-the-two-explanations">9.3 Learn the two explanations</h3>
+<p><strong>L0</strong> fits a broad weighted ridge regression to changes in log-odds. An anchored near regression matches the intact prediction exactly and learns how the score changes when small regions disappear. Its penalty pulls the individual coefficients toward scaled broad estimates. The observed near responses determine the scale and penalty strength. Both regressions allow selected adjacent regions to interact. The implementation combines 30 reweighted fits for each repeat.</p>
+<p><strong>L4</strong> adds one step after L0. If patch <em>j</em> was hidden <em>n</em> times among the 63 near masks, the weight assigned to its scaled broad estimate is <strong>4 / (4 + n)</strong>. At zero exposures it gets all the weight, at four it gets half, and at twelve it gets a quarter. The broad model, intercept and interactions remain unchanged.</p>
+<p><a href="figures/fig3.png"><img loading="lazy" alt="L0 guides the near fit during training. L4 also adjusts each patch after fitting according to exposure." src="figures/fig3.png"></a></p>
+<h3 id="94-check-predictions-on-unseen-masks">9.4 Check predictions on unseen masks</h3>
+<ul>
+<li><strong>Score error</strong> measures how far an explanation’s predicted class score is from the classifier’s score.</li>
+<li><strong>Change error</strong> measures how closely it predicts a rise or fall from the intact score. Anchoring makes near score and change errors identical for L0 and L4.</li>
+<li><strong>Matched effect error</strong> measures the change when only one preselected patch switches between hidden and visible. The combined measure gives near and broad conditions equal weight.</li>
+<li><strong>Stability</strong> measures how often the five highest-ranked regions and their signs agree across five repeats. Signed Jaccard overlap ranges from 0 to 1. It ignores ordering within each top-five set.</li>
+</ul>
+<p>Scores were checked on 64 held-out masks per condition. A separate paired test varied one region per image. Seeds 42–46 gave ten repeat comparisons. Statistical intervals used 20,000 paired resamples of photographs within class. Repeats of the same photo stayed together.</p>
+<a id="explanation-results"></a>
+<h2 id="10-compare-l0-and-l4-with-standard-lime">10. Compare L0 and L4 with standard LIME</h2>
+<h3 id="combined-holdouts">Combined holdouts</h3>
+<p>The classifier stayed fixed throughout. The 68.42% improvement measures how well the explanation predicts changes in a class score. Classification accuracy remains 95.51% on the full test set.</p>
+<p>Values are means across 120 equally weighted photographs. Errors are mean absolute errors in probability percentage points (pp). Relative reductions use unrounded means. For overlap, higher is better.</p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Measure</th>
+<th style="text-align:right">Standard LIME</th>
+<th style="text-align:right">L0</th>
+<th style="text-align:right">L4</th>
+<th style="text-align:right">L0 vs standard</th>
+<th style="text-align:right">L4 vs standard</th>
+</tr>
+<tr>
+<td style="text-align:left">Small-change error ↓</td>
+<td style="text-align:right">4.2315</td>
+<td style="text-align:right"><strong>1.3365</strong></td>
+<td style="text-align:right">1.5693</td>
+<td style="text-align:right">68.42% lower</td>
+<td style="text-align:right">62.91% lower</td>
+</tr>
+<tr>
+<td style="text-align:left">Near score error ↓</td>
+<td style="text-align:right">8.9893</td>
+<td style="text-align:right"><strong>1.3365</strong></td>
+<td style="text-align:right">1.5693</td>
+<td style="text-align:right">85.13% lower</td>
+<td style="text-align:right">82.54% lower</td>
+</tr>
+<tr>
+<td style="text-align:left">Broad change error ↓</td>
+<td style="text-align:right">12.5357</td>
+<td style="text-align:right"><strong>7.1938</strong></td>
+<td style="text-align:right"><strong>7.1938</strong></td>
+<td style="text-align:right">42.61% lower</td>
+<td style="text-align:right">42.61% lower</td>
+</tr>
+<tr>
+<td style="text-align:left">Combined matched effect error ↓</td>
+<td style="text-align:right">3.5259</td>
+<td style="text-align:right"><strong>2.5065</strong></td>
+<td style="text-align:right">2.5423</td>
+<td style="text-align:right">28.91% lower</td>
+<td style="text-align:right">27.90% lower</td>
+</tr>
+<tr>
+<td style="text-align:left">Near signed overlap ↑</td>
+<td style="text-align:right">0.5873</td>
+<td style="text-align:right">0.5860</td>
+<td style="text-align:right"><strong>0.6564</strong></td>
+<td style="text-align:right">0.22% lower</td>
+<td style="text-align:right">11.78% higher</td>
+</tr>
+</table></div>
+<h3 id="results-by-holdout">Results by holdout</h3>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Group</th>
+<th style="text-align:left">Method</th>
+<th style="text-align:right">Small-change error ↓</th>
+<th style="text-align:right">Broad score error ↓</th>
+<th style="text-align:right">Matched effect error ↓</th>
+<th style="text-align:right">Near overlap ↑</th>
+<th style="text-align:right">Broad overlap ↑</th>
+</tr>
+<tr>
+<td style="text-align:left">A</td>
+<td style="text-align:left">Standard</td>
+<td style="text-align:right">4.0773</td>
+<td style="text-align:right">6.9006</td>
+<td style="text-align:right">3.4427</td>
+<td style="text-align:right">0.5861</td>
+<td style="text-align:right">0.5861</td>
+</tr>
+<tr>
+<td style="text-align:left">A</td>
+<td style="text-align:left"><strong>L0</strong></td>
+<td style="text-align:right"><strong>1.1358</strong></td>
+<td style="text-align:right">5.3459</td>
+<td style="text-align:right"><strong>2.2724</strong></td>
+<td style="text-align:right">0.6195</td>
+<td style="text-align:right">0.6724</td>
+</tr>
+<tr>
+<td style="text-align:left">A</td>
+<td style="text-align:left">L4</td>
+<td style="text-align:right">1.3862</td>
+<td style="text-align:right">5.3459</td>
+<td style="text-align:right">2.3043</td>
+<td style="text-align:right"><strong>0.6753</strong></td>
+<td style="text-align:right">0.6724</td>
+</tr>
+<tr>
+<td style="text-align:left">B</td>
+<td style="text-align:left">Standard</td>
+<td style="text-align:right">4.3856</td>
+<td style="text-align:right">8.4094</td>
+<td style="text-align:right">3.6090</td>
+<td style="text-align:right">0.5885</td>
+<td style="text-align:right">0.5885</td>
+</tr>
+<tr>
+<td style="text-align:left">B</td>
+<td style="text-align:left"><strong>L0</strong></td>
+<td style="text-align:right"><strong>1.5371</strong></td>
+<td style="text-align:right">6.7147</td>
+<td style="text-align:right"><strong>2.7406</strong></td>
+<td style="text-align:right">0.5525</td>
+<td style="text-align:right">0.6668</td>
+</tr>
+<tr>
+<td style="text-align:left">B</td>
+<td style="text-align:left">L4</td>
+<td style="text-align:right">1.7523</td>
+<td style="text-align:right">6.7147</td>
+<td style="text-align:right">2.7802</td>
+<td style="text-align:right"><strong>0.6376</strong></td>
+<td style="text-align:right">0.6668</td>
+</tr>
+</table></div>
+<p>L0 reduced small-change error by <strong>2.94 pp</strong> on A (paired 95% interval 2.55–3.36) and <strong>2.85 pp</strong> on B (2.40–3.30). L4 increased near overlap over L0 by 0.0558 and 0.0851. That extra consistency came with 22.0% and 14.0% higher near score error. L0’s stability relative to standard LIME changed direction across the two groups.</p>
+<p><a href="figures/fig6.png"><img loading="lazy" alt="Accuracy and repeatability measured on the same photographs with paired differences between L4 and L0." src="figures/fig6.png"></a></p>
+<p><a href="docs/results.md">Full results and controls</a> · <a href="results/table1.csv">Unrounded means</a> · <a href="results/intervals.csv">Paired intervals</a> · <a href="results/tradeoff.csv">Trade-off</a> · <a href="results/decisions.csv">Every test decision</a></p>
+<h2 id="11-read-the-highlighted-patches">11. Read the highlighted patches</h2>
+<p><a href="figures/fig5.png"><img loading="lazy" alt="Examples from all six classes with top-five rankings for standard LIME, L0 and L4." src="figures/fig5.png"></a></p>
+<div class="grid"><table>
+<tr>
+<th style="text-align:center">Original leaf</th>
+<th style="text-align:center">L0 · near</th>
+<th style="text-align:center">L4 · near</th>
+</tr>
+<tr>
+<td style="text-align:center"><a href="examples/leaf.jpg"><img loading="lazy" alt="Early leaf spot test photo" src="examples/leaf.jpg"></a></td>
+<td style="text-align:center"><a href="examples/L0.png"><img loading="lazy" alt="Top five patches from L0" src="examples/L0.png"></a></td>
+<td style="text-align:center"><a href="examples/L4.png"><img loading="lazy" alt="Top five patches from L4" src="examples/L4.png"></a></td>
+</tr>
+</table></div>
+<p><em>Reproduced from the packaged classifier at seed 42. Blue supports the predicted class. Pink opposes it. <a href="CREDITS.md">Photo credits and edits</a>.</em></p>
+<p>For the example leaf, SLIC found 29 regions. Region 9 was hidden in only two near training images but in 96 broad images. Both L0 and L4 ranked it first in repeat 42. L4 assigned two-thirds of its extra blend to the scaled broad coefficient. The estimated average effect of showing the patch fell from <strong>+40.36 pp</strong> to <strong>+35.59 pp</strong>. Those averages span many backgrounds. They are neither lesion areas nor the confidence drop of one actual mask.</p>
+<details>
+<summary>Worked check where both explanations got the direction wrong</summary>
+<p><a href="figures/fig4.png"><img loading="lazy" alt="Paired masks with a single region toggled and measured and predicted changes." src="figures/fig4.png"></a></p>
+<p>Showing region 26 raised the measured score from 55.119% to 56.365%. L0 and L4 predicted average changes of −0.772 and −0.562 pp for this pair. Both missed the direction. A good overall score prediction cannot validate every highlighted patch.</p>
+</details>
+<h2 id="12-check-what-the-study-establishes">12. Check what the study establishes</h2>
+<p><strong>What did guidance itself add?</strong> On Holdout B, the same dual approach with guidance disabled had 1.6296 pp small-change error. L0 reduced this to 1.5371 pp, a gain of 0.0925 pp (95% interval 0.0543–0.1362). The larger comparison with standard LIME includes several design changes. The full 68.42% reduction cannot be credited to guidance alone.</p>
+<p><strong>Where did it fall short?</strong> Both methods missed the matched-effect margins against standard and pooled LIME on both holdouts. The third miss was the small-change margin against the unchanged-score baseline, except for L0 on B, where it was the stability margin against standard LIME. The study required all 12 lower confidence bounds to clear their thresholds. <a href="figures/figS4.png">Decision matrix</a>.</p>
+<p><strong>What remains uncertain?</strong> This study uses one dataset, one frozen classifier, correct predictions and one mean-colour fill. A highlighted patch describes classifier behaviour under masking. No expert lesion masks establish biological correctness. The strongest controls narrowed several gains. The choice of L0 as the main variant followed both evaluations. Holdout A originally prioritised L4, and Holdout B specified focused control comparisons.</p>
+<p>Future tests could include mistakes, another classifier and dataset, expert disease masks, alternative fills and new comparisons with other explainers. These are open questions.</p>
+<h2 id="quick-start">Quick start</h2>
+<p>Run commands from the repository root. Python 3.12 and NumPy 2.3.5 are sufficient for the first check.</p>
+<pre><code>
+python -m venv .venv
+</code></pre>
+<p>Activate with <code>source .venv/bin/activate</code> on Linux or macOS, or <code>.venv\Scripts\Activate.ps1</code> in Windows PowerShell.</p>
+<pre><code>
+python -m pip install -r requirements.txt
+python -B six_leaf/check_six.py
+python -B verify.py
+</code></pre>
+<p><a href="walkthrough.ipynb">Open the walkthrough notebook</a> to explore the tables and run the same checks interactively.</p>
+<p>The first check reconstructs the six-photo results. The second runs both estimators on synthetic inputs, checks the confusion matrix, cross-checks 81 aggregate results and checks all 144 benchmark decisions. It also prints the two-holdout summaries. No GPU, model download, sign-in or private file is needed for this check.</p>
+<p><a href="six_leaf/README.md#replay">Original report and notebook instructions</a> · <a href="docs/reproduction.md">How to reproduce the final study</a></p>
+<p>In the complete local edition, run <code>python -B replay.py</code> to refit standard LIME, L0 and L4 from the 180 saved classifier response panels. This verifies the main means without retraining the networks.</p>
+<h3 id="explain-one-photo">Explain one photo</h3>
+<p>The GitHub edition includes the source, an <a href="examples/leaf.jpg">example photograph</a>, results and figures. Large model files, training photos and per-photo archives stay outside Git. To score photographs, use a trusted copy of the 15 final checkpoints with the CatBoost model, or <a href="docs/reproduction.md#training">train from the processed dataset</a>. The full local bundle places them in <code>frozen_ensemble/</code>.</p>
+<pre><code>
+python -m pip install -r requirements-vision.txt
+python explain.py examples/leaf.jpg --weights frozen_ensemble --out outputs/leaf
+</code></pre>
+<p>The example’s recorded class is <strong>early leaf spot</strong>, with an ensemble score of <strong>61.71%</strong>. The command writes <code>scores.json</code>, <code>regions.npy</code>, <code>L0.png</code> and <code>L4.png</code>. Blue marks patches supporting the predicted class and pink marks patches working against it. Each view shows up to five regions, ranked by the magnitude of their estimated average effect. Add <code>--predict-only</code> for classification alone or <code>--compare</code> for the five-repeat standard/L0/L4 evaluation. The full comparison uses additional inputs and takes longer.</p>
+<p><a href="docs/reproduction.md">Setup, panel replay, training and troubleshooting</a></p>
+<h2 id="repository-guide">Repository guide</h2>
+<div class="grid"><table>
+<tr>
+<th style="text-align:left">Path</th>
+<th style="text-align:left">Contents</th>
+</tr>
+<tr>
+<td style="text-align:left"><a href="START_HERE.html">START_HERE.html</a></td>
+<td style="text-align:left">Offline entry page with a direct link to each case in the original report</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="six_leaf/README.md">six_leaf/</a></td>
+<td style="text-align:left">Full HTML report, walkthrough notebook, six inputs, tree paths, regression tables and verification code</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="results/history/">results/history/</a></td>
+<td style="text-align:left">Equal area, consensus, masking, replication and earlier sampling experiments</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="train.py">train.py</a> · <a href="classifier.py">classifier.py</a></td>
+<td style="text-align:left">Data audit, five-fold training, stacking and inference</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="mask_design.py">mask_design.py</a></td>
+<td style="text-align:left">Near masks, broad pairs and independent validation panels</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="estimator/">estimator/</a> · <a href="controls.py">controls.py</a></td>
+<td style="text-align:left">Frozen estimator and comparison methods</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="explain.py">explain.py</a> · <a href="replay.py">replay.py</a> · <a href="verify.py">verify.py</a></td>
+<td style="text-align:left">Photo demo, panel replay and checks</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="results/">results/</a> · <a href="docs/results.md">results guide</a></td>
+<td style="text-align:left">Classifier, explanation, control and historical experiment tables</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="figures/">figures/</a> · <a href="docs/figures.md">illustrated guide</a></td>
+<td style="text-align:left">Eight main figures, four supplementary figures and two training plots</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="docs/reproduction.md">Reproduction guide</a></td>
+<td style="text-align:left">Training settings, file formats and verification scope</td>
+</tr>
+<tr>
+<td style="text-align:left"><a href="CREDITS.md">Credits and references</a></td>
+<td style="text-align:left">Image source, modifications, project rights and related research</td>
+</tr>
+</table></div>
+<p>This is research software for studying model behaviour. Field diagnosis and treatment decisions are outside the evaluation.</p>
+</main><footer><a href="#top">Back to the six photographs ↑</a> &nbsp; · &nbsp; <a href="README.md">Markdown source</a> &nbsp; · &nbsp; <a href="CREDITS.md">Image credits</a></footer></body></html>

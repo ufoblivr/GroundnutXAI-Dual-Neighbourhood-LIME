@@ -1,0 +1,6 @@
+Level,Feature,Input,Border,Input > border,Bit × 2^level,Leaf so far
+0,8 · Google · HL,0.0053454,0.8364285,0,0,0
+1,17 · ConvNeXt · R,0.0002368,0.9857255,0,0,0
+2,16 · ConvNeXt · ND,0.0000259,0.0299413,0,0,0
+3,15 · ConvNeXt · LLS,0.0008719,0.2574986,0,0,0
+4,6 · Google · ELS,0.9909565,0.2341798,1,16,16

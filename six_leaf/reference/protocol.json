@@ -1,0 +1,18 @@
+{
+  "model": "2860c30b31bd145217ef643400a2ab662e8390831ced35a6bc302bf971b9aa9a",
+  "class_order": [
+    "early_leaf_spot",
+    "early_rust",
+    "healthy_leaf",
+    "late_leaf_spot",
+    "nutrition_deficiency",
+    "rust"
+  ],
+  "fit": 256,
+  "test": 64,
+  "mask": "black",
+  "scales": [
+    40,
+    80
+  ]
+}

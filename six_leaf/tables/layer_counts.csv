@@ -1,0 +1,4 @@
+Model,Main blocks,Module calls per fold,Folds,Photo outputs
+MobileNetV3 Large,34,266,5,7980
+GoogLeNet,22,83,5,2490
+ConvNeXt Small,65,403,5,12090

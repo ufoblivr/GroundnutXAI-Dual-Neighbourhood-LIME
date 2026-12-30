@@ -1,0 +1,7 @@
+True label,Predicted,Confidence (%),Runner-up,Runner-up (%),Max |Δ| vs saved
+Early leaf spot,Early leaf spot,99.6000543,Late leaf spot,0.1988843,0.0000000
+Early rust,Early rust,80.1135277,Rust,19.3136016,0.0000000
+Healthy leaf,Healthy leaf,99.8556960,Nutrition deficiency,0.0803766,0.0000000
+Late leaf spot,Late leaf spot,99.7149709,Early leaf spot,0.2399834,0.0000000
+Nutrition deficiency,Nutrition deficiency,99.8269495,Early leaf spot,0.1015509,0.0000000
+Rust,Rust,91.2644131,Late leaf spot,6.0220839,0.0000000

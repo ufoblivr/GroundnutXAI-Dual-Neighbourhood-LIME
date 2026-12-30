@@ -1,0 +1,7 @@
+class_name,early_leaf_spot,early_rust,healthy_leaf,late_leaf_spot,nutrition_deficiency,rust
+early_leaf_spot,342,0,67,0,0,0
+early_rust,0,401,0,0,0,8
+healthy_leaf,0,0,409,0,0,0
+late_leaf_spot,2,0,0,403,0,0
+nutrition_deficiency,0,0,0,0,410,0
+rust,0,1,0,32,0,376

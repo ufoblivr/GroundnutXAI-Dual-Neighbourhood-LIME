@@ -1,0 +1,5 @@
+method,metric,minus,estimate,lower95,upper95,images,endpoint,relation,margin,passed
+consensus/near/logit/on,near_mae,absolute,0.07031611015272667,0.06133333268762326,0.07981822416595784,60,upper95,<,0.1,True
+consensus/near/logit/on,masked_mae,consensus/base/bounded/off,-0.00479554971663107,-0.005505511743150918,-0.004063636868561063,60,upper95,<=,0.002,True
+consensus/near/logit/on,iou,consensus/base/bounded/off,-0.04077729322444701,-0.09313373044337664,0.011265581483385764,60,lower95,>=,-0.02,False
+consensus/near/logit/on,masked_negative,consensus/base/bounded/off,-0.052777777777777785,-0.08055555555555553,-0.02500000000000001,60,upper95,<=,0.02,True
